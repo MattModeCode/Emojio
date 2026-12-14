@@ -1,7 +1,7 @@
 import AppKit
 import Carbon
 
-private func read(_ element:AXUIElement,_ key:String) -> CFTypeRef? {
+func read(_ element:AXUIElement,_ key:String) -> CFTypeRef? {
     var value:CFTypeRef?
     guard AXUIElementCopyAttributeValue(element,key as CFString,&value) == .success else { return nil }
     return value

@@ -5,6 +5,7 @@ final class Picker {
                         styleMask:[.borderless,.nonactivatingPanel], backing:.buffered, defer:false)
     var hits = [Hit]()
     var index = 0
+    var query:String?
     var selected: Hit? { panel.isVisible && hits.indices.contains(index) ? hits[index] : nil }
     init() {
         panel.level = .popUpMenu
@@ -23,8 +24,9 @@ final class Picker {
         index = (index + step + hits.count) % hits.count
         render()
     }
-    func show(_ rows:[Hit], at point:NSPoint) {
-        guard !rows.isEmpty else { hide(); return }
+    func show(_ rows:[Hit], at point:NSPoint, query:String? = nil) {
+        self.query = query
+        guard !rows.isEmpty || query != nil else { hide(); return }
         hits = rows
         index = 0
         let h = CGFloat(rows.count * 38 + 42)
@@ -65,7 +67,7 @@ final class Picker {
             label(item.glyph,16,y+3,36,21,colour)
             label(":"+item.name+":",55,y+8,202,14,colour,i == index)
         }
-        label("Emojio",16,9,85,11,.secondaryLabelColor,true)
+        label(query ?? "Emojio",16,9,120,11,.secondaryLabelColor,true)
         label("↑ ↓  Choose      Esc  Dismiss",141,9,166,11,.secondaryLabelColor)
         panel.contentView = base
         if let item = selected {

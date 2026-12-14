@@ -16,12 +16,15 @@ func runFieldTests() {
     app.activate(ignoringOtherApps:true)
     DispatchQueue.main.asyncAfter(deadline:.now()+0.8) {
         precondition(app.isActive && Target(NSRunningApplication.current) != nil)
-        func key(_ code:CGKeyCode,_ c:Character,flags:CGEventFlags = []) -> Bool {
+        func makeKey(_ code:CGKeyCode,_ c:Character,flags:CGEventFlags = []) -> CGEvent {
             let event = CGEvent(keyboardEventSource:nil,virtualKey:code,keyDown:true)!
             event.flags = flags
             var u = c.utf16.first!
             event.keyboardSetUnicodeString(stringLength:1,unicodeString:&u)
-            return agent.process(event)
+            return event
+        }
+        func key(_ code:CGKeyCode,_ c:Character,flags:CGEventFlags = []) -> Bool {
+            agent.process(makeKey(code,c,flags:flags))
         }
         func type(_ input:String) {
             for c in input where !key(c == "\t" ? 48 : (c == ":" ? 41 : 1),c) {
@@ -106,7 +109,60 @@ func runFieldTests() {
         other.insertText(":pi:",replacementRange:other.selectedRange())
         agent.finishEdit()
         precondition(other.string == ":pi:" && text.string == ":pi:")
-        print("Passed AppKit replacement, delayed edits, undo, navigation, escape, cursor and focus checks")
+
+        // Simulate a composition client locally. Inspect the returned event
+        // rather than posting it to any process.
+        precondition(Composition.clients.isSuperset(of:[
+            "com.hnc.Discord","com.google.Chrome","com.microsoft.VSCode",
+            "com.openai.codex","com.openai.chat","com.apple.Terminal"
+        ]))
+        win.contentView = text
+        win.makeFirstResponder(text)
+        reset()
+        Composition.testClient = true
+        func consume(_ input:String) {
+            for c in input {
+                precondition(key(c == ":" ? 41 : 1,c), "did not consume \(c) in \(input)")
+            }
+            precondition(text.string.isEmpty)
+        }
+        func output(_ code:CGKeyCode,_ c:Character,_ expected:String) {
+            let event = makeKey(code,c)
+            precondition(!agent.process(event))
+            precondition(NSEvent(cgEvent:event)?.characters == expected, "expected \(expected)")
+            precondition(agent.composition == nil && text.string.isEmpty)
+        }
+        consume(":sob")
+        output(41,":","😭")
+        reset()
+        consume(":sku")
+        output(48,"\t","💀")
+        reset()
+        consume(":lam")
+        output(53,"\u{1b}",":lam")
+        reset()
+        consume(":sox")
+        precondition(key(51,"\u{7f}"))
+        consume("b")
+        output(41,":","😭")
+        reset()
+        consume(":")
+        precondition(key(51,"\u{7f}") && agent.composition == nil)
+        output(48,"\t","\t")
+        precondition(!key(7,"x"))
+        output(41,":",":")
+        reset()
+        consume(":sku")
+        agent.endComposition(literal:false)
+        output(48,"\t","\t")
+        reset()
+        consume(":so")
+        win.contentView = other
+        win.makeFirstResponder(other)
+        output(48,"\t","\t")
+        precondition(other.string == ":pi:")
+        Composition.testClient = false
+        print("Passed AppKit replacement, composition, delayed edits, undo, navigation, escape, cursor and focus checks")
         app.terminate(nil)
     }
     app.run()

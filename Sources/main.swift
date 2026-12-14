@@ -29,10 +29,17 @@ final class Agent:NSObject, NSApplicationDelegate, NSMenuDelegate {
     let picker = Picker()
     var catalog = Catalog(path:resource,custom:aliases(),defaults:prefs)
     var composer = Composer()
+    var composition:Composition?
+    var compositionPoint = NSPoint.zero
+    var lastWordPID:pid_t?
+    var selectedAllPID:pid_t?
+    var clearedPID:pid_t?
     var anchor:Target?
     var token = ""
     var undo:(Target,String,String)?
     var tap:CFMachPort?
+    var activeProxy:CGEventTapProxy?
+    var currentKey:CGEvent?
     var suggestions = [Hit]()
     var selectedIndex = 0
     var revision = 0
@@ -69,8 +76,11 @@ final class Agent:NSObject, NSApplicationDelegate, NSMenuDelegate {
         let types:[CGEventType] = [.keyDown,.leftMouseDown,.rightMouseDown,.otherMouseDown,.scrollWheel]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
         tap = CGEvent.tapCreate(tap:.cgAnnotatedSessionEventTap,place:.headInsertEventTap,options:.defaultTap,
-            eventsOfInterest:mask,callback:{ _,type,event,ptr in
+            eventsOfInterest:mask,callback:{ proxy,type,event,ptr in
                 let agent = Unmanaged<Agent>.fromOpaque(ptr!).takeUnretainedValue()
+                agent.activeProxy = proxy
+                agent.currentKey = type == .keyDown ? event : nil
+                defer { agent.activeProxy = nil; agent.currentKey = nil }
                 if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                     agent.cancelInput()
                     if let tap = agent.tap { CGEvent.tapEnable(tap:tap,enable:true) }
@@ -134,8 +144,12 @@ final class Agent:NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func reload() { cancelInput(); catalog = Catalog(path:resource,custom:aliases(),defaults:prefs) }
     @objc func forget() { prefs.removeObject(forKey:"recent"); reload() }
-    @objc func quit() { app.terminate(nil) }
+    @objc func quit() { cancelInput(); app.terminate(nil) }
     @objc func cancelInput() {
+        lastWordPID = nil
+        selectedAllPID = nil
+        clearedPID = nil
+        endComposition(literal:true)
         afterSpace = false
         pending = nil
         if anchor != nil || undo != nil { clear() }
@@ -253,30 +267,52 @@ final class Agent:NSObject, NSApplicationDelegate, NSMenuDelegate {
         scheduleEdit()
     }
     func process(_ event:CGEvent) -> Bool {
-        let spaced = afterSpace
+        if event.getIntegerValueField(.eventSourceUserData) == Agent.outputTag { return false }
+        let destination = pid_t(truncatingIfNeeded:event.getIntegerValueField(.eventTargetUnixProcessID))
+        let spaced = afterSpace || clearedPID == destination
+        let selectedAll = selectedAllPID == destination
+        selectedAllPID = nil
+        clearedPID = nil
         afterSpace = false
         let key = event.getIntegerValueField(.keyboardEventKeycode)
         guard event.flags.intersection([.maskCommand,.maskControl,.maskAlternate]).isEmpty,
               !IsSecureEventInputEnabled() else {
             cancelInput()
+            if !IsSecureEventInputEnabled(), key == 0, event.flags.contains(.maskCommand),
+               event.flags.intersection([.maskShift,.maskAlternate,.maskControl]).isEmpty {
+                selectedAllPID = destination
+            }
             return false
         }
+        if selectedAll && (key == 51 || key == 117) { clearedPID = destination }
         // CGEvent can have an empty Unicode payload for real key codes.
         // AppKit resolves the keyboard layout and Shift (including Shift + ;).
         let chars = NSEvent(cgEvent:event)?.characters?.utf16
         let ch = chars?.count == 1 ? chars?.first ?? 0 : 0
         afterSpace = ch == 32 || ch == 13 || ch == 9
-        guard pending != nil || anchor != nil || undo != nil || ch == 58 else { return false }
+        let last = lastWordPID
+        lastWordPID = ch >= 32 && ch != 127 && !(0xf700...0xf8ff).contains(ch) && key != 51 && key != 117 && !afterSpace && ![40,91,123,34,39].contains(ch) ? destination : nil
+        guard composition != nil || pending != nil || anchor != nil || undo != nil || ch == 58 else { return false }
         // Direct-to-app input can bypass the session tap. Use the actual
         // recipient, never the foreground app as a substitute for another PID.
-        let pid = pid_t(truncatingIfNeeded:event.getIntegerValueField(.eventTargetUnixProcessID))
-        let recipient = pid > 0 ? NSRunningApplication(processIdentifier:pid) : NSWorkspace.shared.frontmostApplication
+        let recipient = destination > 0 ? NSRunningApplication(processIdentifier:destination) : NSWorkspace.shared.frontmostApplication
         guard let recipient, !recipient.isTerminated,
               !excluded.contains(recipient.bundleIdentifier ?? ""),
               let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
               let kind = TISGetInputSourceProperty(source,kTISPropertyInputSourceType),
               (Unmanaged<CFString>.fromOpaque(kind).takeUnretainedValue() as String) == (kTISTypeKeyboardLayout as String)
               else { cancelInput(); return false }
+        if composition != nil || Composition.supports(recipient) {
+            if let (start,glyph,original) = undo {
+                clear()
+                if key == 51, let target = Target(recipient), target.matches(start,glyph) {
+                    return target.replace(glyph,with:original) != .untouched
+                }
+            }
+            if anchor != nil || pending != nil { cancelInput() }
+            if composition == nil && last == destination { return false }
+            return compose(event,recipient:recipient,key:key,ch:ch,spaced:spaced)
+        }
         if let edit = pending {
             if edit.start.pid != recipient.processIdentifier || edit.trailing > 160 {
                 cancelInput()

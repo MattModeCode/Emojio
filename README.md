@@ -19,7 +19,7 @@ Emojio runs in the menu bar and suggests emoji and Unicode symbols in compatible
 | Tab | Insert the highlighted result, including a suggested spelling correction. |
 | Closing `:` | Insert an exact match. Unknown names stay as typed. |
 | Esc | Close the picker and keep what you typed. |
-| Backspace immediately after insertion | Restore the shortcut if the cursor and field still match. |
+| Backspace immediately after insertion | Restore the shortcut in compatible fields with readable and writable ranges. Other fields use normal deletion. |
 
 <table>
 <tr><td><img src="docs/sku.png" alt="Skull suggestions" width="312"><br><code>:sku</code> finds skull and skunk.</td>
@@ -34,7 +34,9 @@ Use the menu bar to pause Emojio, disable it in the active app, forget recent ch
 
 ## Where it works
 
-The host app must expose an editable text field, cursor position, text ranges and writable selected text to macOS Accessibility. Emojio skips secure input, input methods with composition and fields it cannot verify. Some browsers, terminals, Electron apps and custom editors do not expose those operations. A missing caret rectangle places the picker at the pointer. Font support varies by macOS version.
+In Discord, Chrome, ChatGPT, VS Code and Apple Terminal, Emojio holds the shortcut in the picker and delivers the result as keyboard input. These apps must expose a focused text field to macOS Accessibility. Discord and VS Code passed live tests. Chrome, ChatGPT and Terminal still need live verification. If VS Code's suggestion list owns focus, dismiss it with Escape before typing a shortcut.
+
+Other apps need readable cursor and text ranges and writable selected text. Emojio skips secure input, input methods with composition and fields it cannot verify. A missing caret rectangle places the picker at the pointer. Font support varies by macOS version.
 
 [Compatibility, privacy and measurements](docs/engineering.md) · [Unicode data licence](Data/UNICODE-LICENSE.txt)
 

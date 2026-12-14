@@ -6,7 +6,11 @@ A sorted index of byte offsets searches the bundled UTF-8 catalogue by prefix. E
 
 TextEdit can receive several keys before it updates its Accessibility cursor. For directed background input or a lagging cursor, Emojio lets the trigger enter the field and checks the literal text after a 55 ms pause. It retries a lagging range up to twice. Adjacent shortcuts can share a replacement. Separate ranges preserve intervening prose.
 
-Before insertion the agent checks the process, field, cursor and preceding token. It selects the token and writes the result through Accessibility. If a failed write leaves an uncertain selection, it consumes the trigger key to avoid overwriting that selection. An immediate Backspace can restore the typed token.
+In the native range-based path, the agent checks the process, field, cursor and preceding token. It selects the token and writes the result through Accessibility. If a failed write leaves an uncertain selection, it consumes the trigger key to avoid overwriting that selection. An immediate Backspace can restore the typed token.
+
+## Keyboard composition
+
+Discord, VS Code, Google Chrome, ChatGPT and Apple Terminal use the picker as a temporary input buffer. The event tap checks the process and focused field, then supplies the result as Unicode in the completion key event. No preceding text is erased. A colon in the middle of a word stays literal. Escape commits the typed shortcut literally. If focus changes, Emojio refuses to write the pending shortcut into a different field. The normal Backspace behaviour applies where a replacement cannot be verified. Terminal choices are excluded from recent history.
 
 ## Privacy
 
@@ -31,6 +35,8 @@ The app has no network client, analytics, typing log or clipboard operations. Th
 | --- | --- |
 | Native AppKit text view | Local field test passed exact expansion, Tab, arrows, undo, Escape, cursor changes and focus changes. The test calls the handler directly. |
 | TextEdit | Version 1.0.1 passed 24 directed keyboard trials in a real TextEdit document, covering exact and partial shortcuts, Tab, Escape, boundaries, adjacent shortcuts and intervening prose. Immediate Backspace restored the last shortcut. These tests used automated keystrokes. |
-| Browsers, Electron, code editors and terminals | Unverified. Test each host before relying on it. |
+| Discord for Mac | Both `:sob:` and `:sku` followed by Tab rendered the expected emoji in an unsent message. |
+| VS Code | Verified both shortcuts in an untitled editor, including partial and full-name Tab completion. The editor must have focus. A highlighted IntelliSense suggestion can leave a shortcut literal until dismissed. |
+| Chrome, ChatGPT for Mac and Apple Terminal | Configured for picker composition. Local handler tests passed. Live host behaviour remains unverified. |
 
-To check a host, type `:sob:` at the start of a blank document and press Backspace immediately. Confirm the shortcut returns. On a new line type `:sku` and press Tab. Try Escape, moving the caret and switching fields before Tab. Confirm that only a matching active shortcut is replaced. Never use a real password for testing.
+To check a host, type `:sob:` at the start of a blank document and confirm the sobbing face appears. On a new line type `:sku` and press Tab. Try Escape, moving the caret and switching fields before Tab. Confirm that only a matching active shortcut is replaced. Never use a real password for testing.
