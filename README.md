@@ -6,10 +6,12 @@
 
 Emojio runs in the menu bar and suggests emoji and Unicode symbols in compatible Mac text fields. It works offline. The picker appears beside the caret and leaves your keyboard focus in the document.
 
+The picker uses Liquid Glass on macOS 26 and later. It follows your accent colour and light or dark appearance. On earlier systems or with Reduce Transparency enabled, Emojio uses the system popover material.
+
 ## Get started
 
 1. Download the release, unzip it and move **Emojio** into Applications. The public build is ad hoc signed and unnotarized. If macOS blocks it, you can [build from source](#build-from-source).
-2. Open Emojio. Enable it under **System Settings → Privacy & Security → Accessibility**. A small `:)` in the menu bar means the listener is running.
+2. Open Emojio. Enable it under **System Settings → Privacy & Security → Accessibility**. A smiling face in the menu bar means Emojio is ready. Choose **How to use Emojio** there for a quick guide.
 3. At the start of a line or after a space, try `:sob:`, `:lambda:`, `:degrees:` or `:infinity:`. Type the keys individually. Pasting a shortcut leaves it literal.
 
 | Key | Action |
@@ -22,10 +24,10 @@ Emojio runs in the menu bar and suggests emoji and Unicode symbols in compatible
 | Backspace immediately after insertion | Restore the shortcut in compatible fields with readable and writable ranges. Other fields use normal deletion. |
 
 <table>
-<tr><td><img src="docs/sku.png" alt="Skull suggestions" width="312"><br><code>:sku</code> finds skull and skunk.</td>
-<td><img src="docs/lam.png" alt="Lambda suggestions" width="312"><br><code>:lam</code> finds both forms of lambda.</td></tr>
-<tr><td><img src="docs/heart.png" alt="Heart suggestions" width="312"><br><code>:heart</code> includes heart eyes and heart with ribbon.</td>
-<td><img src="docs/arrow.png" alt="Arrow suggestions" width="312"><br><code>:arrow</code> lists directions.</td></tr>
+<tr><td><img src="docs/sku.png" alt="Skull suggestions" width="326"><br><code>:sku</code> finds skull and skunk.</td>
+<td><img src="docs/lam.png" alt="Lambda suggestions" width="326"><br><code>:lam</code> finds both forms of lambda.</td></tr>
+<tr><td><img src="docs/heart.png" alt="Heart suggestions" width="326"><br><code>:heart</code> includes heart eyes and heart with ribbon.</td>
+<td><img src="docs/arrow.png" alt="Arrow suggestions" width="326"><br><code>:arrow</code> lists directions.</td></tr>
 </table>
 
 ## Make it yours
@@ -44,7 +46,7 @@ Emojio skips secure input, input methods with composition and fields it cannot v
 
 ## Build from source
 
-With Xcode command line tools installed, run these commands in the project directory.
+With the macOS 26 SDK from Xcode 26 or later installed, run these commands in the project directory.
 
 ```sh
 make test

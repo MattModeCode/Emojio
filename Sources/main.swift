@@ -90,29 +90,69 @@ final class Agent:NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
     func status() {
-        item.button?.title = tap == nil ? ":!" : paused ? ":Ⅱ" : ":)"
-        item.button?.toolTip = tap == nil ? "Emojio needs Accessibility access" : "Emojio"
+        let symbol = tap == nil ? "exclamationmark.circle" : paused ? "pause.circle" : "face.smiling"
+        let label = tap == nil ? "Emojio needs Accessibility access" : paused ? "Emojio paused" : "Emojio"
+        let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
+            .withSymbolConfiguration(.init(pointSize: 16, weight: .medium))
+        icon?.isTemplate = true
+        item.button?.image = icon
+        item.button?.title = icon == nil ? "Emojio" : ""
+        item.button?.toolTip = label
+        item.button?.setAccessibilityLabel(label)
     }
-    func menuNeedsUpdate(_ menu:NSMenu) {
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        func add(_ label:String,_ action:Selector?) {
-            let entry = menu.addItem(withTitle:label,action:action,keyEquivalent:"")
+        @discardableResult
+        func add(_ label: String, _ symbol: String, _ action: Selector?) -> NSMenuItem {
+            let entry = menu.addItem(withTitle: label, action: action, keyEquivalent: "")
+            entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             entry.target = self
+            return entry
         }
-        add("Emojio  ·  Type :sob: or :sku then Tab",nil)
-        if tap == nil { add("Allow Accessibility…",#selector(authorize)) }
-        add(paused ? "Resume" : "Pause",#selector(toggle))
-        if let front = NSWorkspace.shared.frontmostApplication,let id = front.bundleIdentifier {
-            add((excluded.contains(id) ? "Enable in " : "Disable in ") + (front.localizedName ?? id),#selector(exclude(_:)))
-            menu.items.last?.representedObject = id
+        let title = tap == nil ? "Emojio needs permission" : paused ? "Emojio paused" : "Emojio"
+        if #available(macOS 14.0, *) {
+            menu.addItem(.sectionHeader(title: title))
+        } else {
+            menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
         }
-        add("Edit shortcuts…",#selector(edit))
-        add("Reload shortcuts",#selector(reload))
-        add("Forget recent choices",#selector(forget))
-        add("Open at login",#selector(login))
-        menu.items.last?.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        if tap == nil {
+            add("Allow Accessibility…", "hand.raised", #selector(authorize))
+        }
+        add(paused ? "Resume" : "Pause", paused ? "play" : "pause", #selector(toggle))
+        if let front = NSWorkspace.shared.frontmostApplication, let id = front.bundleIdentifier {
+            let enable = excluded.contains(id)
+            let label = (enable ? "Enable in " : "Disable in ") + (front.localizedName ?? id)
+            add(label, enable ? "checkmark.circle" : "nosign", #selector(exclude(_:))).representedObject = id
+        }
         menu.addItem(.separator())
-        add("Quit Emojio",#selector(quit))
+        add("Edit shortcuts…", "square.and.pencil", #selector(edit))
+        add("Reload shortcuts", "arrow.clockwise", #selector(reload))
+        add("Forget recent choices", "clock.arrow.circlepath", #selector(forget))
+        menu.addItem(.separator())
+        let loginItem = add("Open at login", "power", #selector(login))
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        add("How to use Emojio…", "questionmark.circle", #selector(guide))
+        menu.addItem(.separator())
+        add("Quit Emojio", "power.circle", #selector(quit)).keyEquivalent = "q"
+    }
+    @objc func guide() {
+        let alert = NSAlert()
+        alert.messageText = "Type a colon to start"
+        alert.informativeText = """
+        In a text field, type :sob: to insert a crying face. Try :pi: for π.
+
+        For suggestions, type :sku and use the arrow keys to choose. Press Tab to insert or Esc to keep your text.
+        """
+        if tap == nil {
+            alert.informativeText += "\n\nAllow Accessibility access to enable shortcuts."
+            alert.addButton(withTitle: "Open System Settings")
+            alert.addButton(withTitle: "Later")
+        } else {
+            alert.addButton(withTitle: "Done")
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn && tap == nil { authorize() }
     }
     @objc func login() {
         do {
