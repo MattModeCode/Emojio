@@ -82,8 +82,7 @@ extension Agent {
         let id = revision
         DispatchQueue.main.async { [weak self] in
             guard let self, id == self.revision else { return }
-            self.picker.show(session.hits,at:self.compositionPoint,query:session.text)
-            if session.index != 0 { self.picker.move(session.index) }
+            self.picker.show(session.hits,at:self.compositionPoint,query:session.text,selection:session.index)
         }
         expiry?.invalidate()
         expiry = Timer.scheduledTimer(withTimeInterval:12,repeats:false) { [weak self] _ in
