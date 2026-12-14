@@ -1,0 +1,52 @@
+<p align="center"><img src="docs/icon.png" width="92" alt=""></p>
+<h1 align="center">Emojio</h1>
+<p align="center">Type <code>:sku</code>, press Tab and get a skull. Type <code>:pi:</code> and get π.</p>
+<p align="center"><a href="https://github.com/MattModeCode/Emojio/releases/latest">Download for Apple silicon</a> · macOS 13+ · MIT</p>
+<p align="center"><img src="docs/picker.gif" width="380" alt="The suggestion panel narrows results for skull and moves the selection through hearts and arrows."></p>
+
+Emojio runs in the menu bar and suggests emoji and Unicode symbols in compatible Mac text fields. It works offline. The picker appears beside the caret and leaves your keyboard focus in the document.
+
+## Get started
+
+1. Download the release, unzip it and move **Emojio** into Applications. The public build is ad hoc signed and unnotarized. If macOS blocks it, you can [build from source](#build-from-source).
+2. Open Emojio. Enable it under **System Settings → Privacy & Security → Accessibility**. A small `:)` in the menu bar means the listener is running.
+3. At the start of a line or after a space, try `:sob:`, `:lambda:`, `:degrees:` or `:infinity:`. Type the keys individually. Pasting a shortcut leaves it literal.
+
+| Key | Action |
+| --- | --- |
+| `:` | Start a search. Recent choices appear first. |
+| ↑ or ↓ | Select a result. |
+| Tab | Insert the highlighted result, including a suggested spelling correction. |
+| Closing `:` | Insert an exact match. Unknown names stay as typed. |
+| Esc | Close the picker and keep what you typed. |
+| Backspace immediately after insertion | Restore the shortcut if the cursor and field still match. |
+
+<table>
+<tr><td><img src="docs/sku.png" alt="Skull suggestions" width="312"><br><code>:sku</code> finds skull and skunk.</td>
+<td><img src="docs/lam.png" alt="Lambda suggestions" width="312"><br><code>:lam</code> finds both forms of lambda.</td></tr>
+<tr><td><img src="docs/heart.png" alt="Heart suggestions" width="312"><br><code>:heart</code> includes heart eyes and heart with ribbon.</td>
+<td><img src="docs/arrow.png" alt="Arrow suggestions" width="312"><br><code>:arrow</code> lists directions.</td></tr>
+</table>
+
+## Make it yours
+
+Use the menu bar to pause Emojio, disable it in the active app, forget recent choices or change **Open at login**. To add a shortcut, choose **Edit shortcuts**, save a JSON object like `{"circle_ratio":"π","approx_equal":"≈"}`, then choose **Reload shortcuts**. Use lowercase ASCII letters, numbers, underscores, plus or minus signs and a single character per value. Custom names take precedence.
+
+## Where it works
+
+The host app must expose an editable text field, cursor position, text ranges and writable selected text to macOS Accessibility. Emojio skips secure input, input methods with composition and fields it cannot verify. Some browsers, terminals, Electron apps and custom editors do not expose those operations. A missing caret rectangle places the picker at the pointer. Font support varies by macOS version.
+
+[Compatibility, privacy and measurements](docs/engineering.md) · [Unicode data licence](Data/UNICODE-LICENSE.txt)
+
+## Build from source
+
+With Xcode command line tools installed, run these commands in the project directory.
+
+```sh
+make test
+make zip
+```
+
+Move `build/Emojio.app` to Applications and open it. To sign with your local development identity, run `make app SIGN="Apple Development"`. Rebuilding with an ad hoc signature may require granting Accessibility again.
+
+Run `make field-test` in a desktop session with a standard keyboard layout. It opens a temporary test window. Run `python3 Tools/catalog.py --check` to verify the bundled catalogue against pinned upstream downloads.
