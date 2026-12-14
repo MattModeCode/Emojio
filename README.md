@@ -34,9 +34,11 @@ Use the menu bar to pause Emojio, disable it in the active app, forget recent ch
 
 ## Where it works
 
-In Discord, Chrome, ChatGPT, VS Code and Apple Terminal, Emojio holds the shortcut in the picker and delivers the result as keyboard input. These apps must expose a focused text field to macOS Accessibility. Discord and VS Code passed live tests. Chrome, ChatGPT and Terminal still need live verification. If VS Code's suggestion list owns focus, dismiss it with Escape before typing a shortcut.
+Emojio uses one system-wide keyboard handler. It holds the shortcut in the picker until you choose a result. The focused control must identify itself as a text field through macOS Accessibility and accept Unicode keyboard input. In VS Code, dismiss IntelliSense with Escape if it has focus.
 
-Other apps need readable cursor and text ranges and writable selected text. Emojio skips secure input, input methods with composition and fields it cannot verify. A missing caret rectangle places the picker at the pointer. Font support varies by macOS version.
+Both exact and Tab completion passed live tests in Discord, VS Code and TextEdit. Chrome, ChatGPT and Terminal still need live verification. Backspace can delete the inserted character when the app reports a stale cursor or cannot update the selected text.
+
+Emojio skips secure input, input methods with composition and fields it cannot verify. A missing caret rectangle places the picker at the pointer. Font support varies by macOS version.
 
 [Compatibility, privacy and measurements](docs/engineering.md) · [Unicode data licence](Data/UNICODE-LICENSE.txt)
 

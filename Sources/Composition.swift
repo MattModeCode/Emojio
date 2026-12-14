@@ -10,28 +10,22 @@ struct Composition {
     var text = ":"
     var hits:[Hit]
     var index = 0
-    static let clients:Set<String> = [
-        "com.hnc.Discord","com.google.Chrome","com.microsoft.VSCode",
-        "com.openai.codex","com.openai.chat","com.apple.Terminal"
-    ]
-    #if FIELD_TEST
-    static var testClient = false
-    #endif
-    static func supports(_ app:NSRunningApplication) -> Bool {
-        #if FIELD_TEST
-        if testClient && app.processIdentifier == ProcessInfo.processInfo.processIdentifier { return true }
-        #endif
-        return clients.contains(app.bundleIdentifier ?? "")
-    }
+    var composer = Composer()
+    // Keep terminal input out of learning and AX writes, including terminal
+    // prompts that do not report macOS secure input.
+    var permitsHistory:Bool { app.bundleIdentifier != "com.apple.Terminal" }
+
     static func focused(_ app:NSRunningApplication) -> AXUIElement? {
-        guard !IsSecureEventInputEnabled(), !app.isTerminated,
-              supports(app) else { return nil }
+        guard !IsSecureEventInputEnabled(), !app.isTerminated else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root,0.035)
         var focused = read(root,kAXFocusedUIElementAttribute)
-        if focused == nil, ["com.microsoft.VSCode","com.openai.codex","com.hnc.Discord"].contains(app.bundleIdentifier ?? "") {
+        if focused == nil {
             // Electron can lazily expose its AX tree to assistive applications.
-            if AXUIElementSetAttributeValue(root,"AXManualAccessibility" as CFString,kCFBooleanTrue) == .success {
+            var supported:DarwinBoolean = false
+            let attribute = "AXManualAccessibility" as CFString
+            if AXUIElementIsAttributeSettable(root,attribute,&supported) == .success, supported.boolValue,
+               AXUIElementSetAttributeValue(root,attribute,kCFBooleanTrue) == .success {
                 focused = read(root,kAXFocusedUIElementAttribute)
             }
         }
@@ -57,7 +51,7 @@ struct Composition {
     }
     func flush(_ proxy:CGEventTapProxy?, before key:CGEvent?) {
         guard valid else { return }
-        if let proxy, let key, key.getIntegerValueField(.eventTargetUnixProcessID) == app.processIdentifier,
+        if let proxy, let key, [0,Int64(app.processIdentifier)].contains(key.getIntegerValueField(.eventTargetUnixProcessID)),
            let literal = key.copy() {
             // Preserve the directed event's window and routing information.
             Self.write(text,to:literal)
@@ -99,12 +93,13 @@ extension Agent {
     func compose(_ event:CGEvent, recipient:NSRunningApplication, key:Int64, ch:UInt16, spaced:Bool) -> Bool {
         guard var session = composition else {
             guard ch == 58, let field = Composition.focused(recipient) else { return false }
-            let target = Target(recipient)
-            if let target, target.position > 0, let preceding = target.before(1),
-               preceding != "\u{feff}", preceding != "\u{200b}", !target.boundary,
-               recipient.bundleIdentifier != "com.apple.Terminal" && !spaced { return false }
+            let target = recipient.bundleIdentifier == "com.apple.Terminal" ? nil : Target(recipient,field:field)
+            if !spaced, let target, let preceding = target.before(1)?.first,
+               !preceding.isWhitespace && !"([{\"'\u{feff}\u{200b}".contains(preceding) { return false }
             compositionPoint = target?.point ?? NSEvent.mouseLocation
-            display(Composition(app:recipient,field:field,start:target,hits:catalog.search("")))
+            var session = Composition(app:recipient,field:field,start:target,hits:catalog.search(""))
+            _ = session.composer.type(":",boundary:true)
+            display(session)
             return true
         }
         guard session.app.processIdentifier == recipient.processIdentifier, session.valid else {
@@ -112,6 +107,7 @@ extension Agent {
             return false
         }
         if key == 51 {
+            session.composer.backspace()
             session.text.removeLast()
             if session.text.isEmpty { endComposition(literal:false); return true }
         } else if (key == 125 || key == 126) && !session.hits.isEmpty && !event.flags.contains(.maskShift) && !(event.flags.contains(.maskSecondaryFn) && !event.flags.contains(.maskNumericPad)) {
@@ -119,17 +115,18 @@ extension Agent {
             display(session)
             return true
         } else if ch == 58 || (key == 48 && !event.flags.contains(.maskShift) && !session.hits.isEmpty) {
-            let name = ch == 58 ? String(session.text.dropFirst()).lowercased() : session.hits[session.index].name
+            let name = ch == 58 ? (session.composer.query ?? "") : session.hits[session.index].name
             let result = catalog.exact(name)
             Composition.write(result ?? session.text + ":",to:event)
-            if result != nil && recipient.bundleIdentifier != "com.apple.Terminal" { catalog.learn(name) }
+            if result != nil && session.permitsHistory { catalog.learn(name) }
             endComposition(literal:false)
-            if let result, let start = session.start, recipient.bundleIdentifier != "com.apple.Terminal" {
+            if let result, let start = session.start, session.permitsHistory {
                 undo = (start,result,session.text + (ch == 58 ? ":" : ""))
                 expire()
             }
             return false
         } else if session.text.count <= 128, ch < 128, let scalar = UnicodeScalar(Int(ch)), Composer.valid(Character(scalar)) {
+            _ = session.composer.type(Character(scalar),boundary:false)
             session.text.append(Character(scalar))
         } else {
             if key == 53 || (ch >= 32 && ch < 127) {
@@ -139,7 +136,7 @@ extension Agent {
             } else { endComposition(literal:true) }
             return false
         }
-        session.hits = catalog.search(String(session.text.dropFirst()).lowercased())
+        session.hits = catalog.search(session.composer.query ?? "")
         session.index = 0
         display(session)
         return true

@@ -9,37 +9,23 @@ func read(_ element:AXUIElement,_ key:String) -> CFTypeRef? {
 
 struct Target {
     let field: AXUIElement
-    private(set) var position: Int
+    let position: Int
     let pid: pid_t
     private let recipient: NSRunningApplication
     private let wasActive: Bool
 
-    init?(_ app:NSRunningApplication) {
+    init?(_ app:NSRunningApplication,field focused:AXUIElement? = nil) {
         recipient = app
         wasActive = app.isActive
         pid = app.processIdentifier
-        let root = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(root,0.035)
-        guard !IsSecureEventInputEnabled(),
-              let obj = read(root,kAXFocusedUIElementAttribute),
-              CFGetTypeID(obj) == AXUIElementGetTypeID() else { return nil }
-        field = obj as! AXUIElement
-        AXUIElementSetMessagingTimeout(field,0.035)
-        guard let role = read(field,kAXRoleAttribute) as? String,
-              ["AXTextArea","AXTextField","AXComboBox","AXSearchField"].contains(role),
-              read(field,kAXSubroleAttribute) as? String != "AXSecureTextField",
-              read(field,"AXProtectedContent") as? Bool != true,
-              let selection = read(field,kAXSelectedTextRangeAttribute),
+        guard let element = focused ?? Composition.focused(app) else { return nil }
+        field = element
+        guard let selection = read(field,kAXSelectedTextRangeAttribute),
               CFGetTypeID(selection) == AXValueGetTypeID() else { return nil }
         var range = CFRange()
         guard AXValueGetValue(selection as! AXValue,.cfRange,&range), range.length == 0,
               range.location >= 0 else { return nil }
         position = range.location
-    }
-    func offset(_ amount:Int) -> Target {
-        var copy = self
-        copy.position += amount
-        return copy
     }
     func range(_ length:Int) -> AXValue {
         var r = CFRange(location:position-length,length:length)
@@ -51,9 +37,6 @@ struct Target {
         AXUIElementCopyParameterizedAttributeValue(field,kAXStringForRangeParameterizedAttribute as CFString,
                                                     range(length),&value)
         return value as? String
-    }
-    var boundary:Bool {
-        position == 0 || before(1)?.first.map { $0.isWhitespace || "([{\"'".contains($0) } == true
     }
     var point:NSPoint {
         var value:CFTypeRef?
@@ -78,7 +61,7 @@ struct Target {
         guard let focused = read(root,kAXFocusedUIElementAttribute) else { return false }
         return CFEqual(field,focused)
     }
-    func replace(_ token:String, with text:String, trailing:Int = 0) -> Replacement {
+    func replace(_ token:String, with text:String) -> Replacement {
         var writable:DarwinBoolean = false
         guard stillFocused,
               AXUIElementIsAttributeSettable(field,kAXSelectedTextAttribute as CFString,&writable) == .success,
@@ -89,19 +72,15 @@ struct Target {
         if result == .success, read(field,kAXSelectedTextAttribute) as? String == token,
            stillFocused,
            AXUIElementSetAttributeValue(field,value,text as CFString) == .success {
-            if trailing > 0 {
-                let end = offset(text.utf16.count - token.utf16.count + trailing)
-                guard stillFocused, AXUIElementSetAttributeValue(field,selection,end.range(0)) == .success else { return .uncertain }
-            }
             return .committed
         }
         // A timed-out write might have succeeded. Never forward Delete or
         // a closing colon into a selection we may have left behind.
         if read(field,kAXSelectedTextAttribute) as? String == token {
-            AXUIElementSetAttributeValue(field,selection,offset(trailing).range(0))
+            AXUIElementSetAttributeValue(field,selection,range(0))
         }
         guard stillFocused, let current = Target(recipient), CFEqual(field,current.field),
-              current.position == position + trailing, current.offset(-trailing).before(token.utf16.count) == token
+              current.position == position, current.before(token.utf16.count) == token
         else { return .uncertain }
         return .untouched
     }
