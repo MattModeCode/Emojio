@@ -1,12 +1,14 @@
 # How Emojio works
 
-A Swift menu bar agent uses an annotated session event tap so it can identify the destination of directed input. AppKit resolves characters through the active keyboard layout, including Shift-semicolon on a US keyboard. The opening colon checks the insertion boundary through Accessibility. A short-lived composer accepts ASCII aliases of up to 128 characters. It cancels after 12 seconds of inactivity, a click, an app switch or a mismatch between the token and the text near the cursor.
+A Swift menu bar agent uses an annotated session event tap so it can identify the destination of directed input. AppKit resolves characters through the active keyboard layout, including Shift-semicolon on a US keyboard. The opening colon checks the focused field and uses the preceding key and available cursor information to detect a word boundary. A short-lived composer accepts ASCII aliases of up to 128 characters. It cancels after 12 seconds of inactivity, a click, an app switch or a mismatch between the token and the text near the cursor.
 
 A sorted index of byte offsets searches the bundled UTF-8 catalogue by prefix. Exact matches take priority. For unmatched queries of 3 to 32 characters, the search also tries single-letter corrections and adjacent transpositions. A non-activating AppKit panel shows up to five distinct results. The screenshots and animation come from this panel with fixed sample queries.
 
-TextEdit can receive several keys before it updates its Accessibility cursor. For directed background input or a lagging cursor, Emojio lets the trigger enter the field and checks the literal text after a 55 ms pause. It retries a lagging range up to twice. Adjacent shortcuts can share a replacement. Separate ranges preserve intervening prose.
+## Keyboard composition
 
-Before insertion the agent checks the process, field, cursor and preceding token. It selects the token and writes the result through Accessibility. If a failed write leaves an uncertain selection, it consumes the trigger key to avoid overwriting that selection. An immediate Backspace can restore the typed token.
+Every supported text field uses the same event handler. The picker holds the shortcut in memory. The handler checks the receiving process and focused element, then delivers the result as Unicode in the completion key event. It can work without writable Accessibility ranges. Escape commits the literal shortcut. When focus moves, the app refuses to insert pending text in a different field.
+
+Backspace restores a shortcut only when the field, cursor, exact inserted text and writable selection can be verified. Otherwise the host handles deletion. Apple Terminal is excluded from shortcut history and Accessibility writes. Terminal programs may not report password prompts to macOS. Pause Emojio for sensitive terminal input.
 
 ## Privacy
 
@@ -30,7 +32,9 @@ The app has no network client, analytics, typing log or clipboard operations. Th
 | Surface | Evidence |
 | --- | --- |
 | Native AppKit text view | Local field test passed exact expansion, Tab, arrows, undo, Escape, cursor changes and focus changes. The test calls the handler directly. |
-| TextEdit | Version 1.0.1 passed 24 directed keyboard trials in a real TextEdit document, covering exact and partial shortcuts, Tab, Escape, boundaries, adjacent shortcuts and intervening prose. Immediate Backspace restored the last shortcut. These tests used automated keystrokes. |
-| Browsers, Electron, code editors and terminals | Unverified. Test each host before relying on it. |
+| TextEdit | Version 1.1.0 expanded `:sob:`, `:sku` with Tab and `:pi:` in a single burst. Backspace deleted π instead of restoring the shortcut in that run. |
+| Discord for Mac | Both `:sob:` and `:sku` followed by Tab rendered the expected emoji in an unsent message. |
+| VS Code | Verified both shortcuts in an untitled editor, including partial and full-name Tab completion. The editor must have focus. A highlighted IntelliSense suggestion can leave a shortcut literal until dismissed. |
+| Chrome, ChatGPT for Mac and Apple Terminal | The shared handler passed local tests. Live host behaviour remains unverified. |
 
-To check a host, type `:sob:` at the start of a blank document and press Backspace immediately. Confirm the shortcut returns. On a new line type `:sku` and press Tab. Try Escape, moving the caret and switching fields before Tab. Confirm that only a matching active shortcut is replaced. Never use a real password for testing.
+To check a host, type `:sob:` at the start of a blank document and confirm the sobbing face appears. On a new line type `:sku` and press Tab. Try Escape, moving the caret and switching fields before Tab. Confirm that only a matching active shortcut is replaced. Never use a real password for testing.
