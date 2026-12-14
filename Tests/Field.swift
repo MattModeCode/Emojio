@@ -28,6 +28,54 @@ func runFieldTests() {
                 text.insertText(String(c),replacementRange:text.selectedRange())
             }
         }
+        func reset() {
+            agent.cancelInput()
+            text.string = ""
+            text.setSelectedRange(NSRange(location:0,length:0))
+        }
+        // No injected Unicode. Resolve Shift-semicolon through the active US layout.
+        let colon = CGEvent(keyboardEventSource:nil,virtualKey:41,keyDown:true)!
+        colon.flags = .maskShift
+        if NSEvent(cgEvent:colon)?.characters == ":" {
+            precondition(!agent.process(colon))
+            text.insertText(":",replacementRange:text.selectedRange())
+            type("so\t")
+            precondition(text.string == "😭")
+            reset()
+        } else { print("Skipped Shift-semicolon on a non-US layout") }
+
+        // Simulate TextEdit publishing the literal only after the callback.
+        let recipient = NSRunningApplication.current
+        func queuePi() {
+            agent.queue(Target(recipient)!,recipient,":pi:","pi","π",":pi:")
+            text.insertText(":pi:",replacementRange:text.selectedRange())
+        }
+        queuePi()
+        type(" x")
+        agent.finishEdit()
+        precondition(text.string == "π x" && text.selectedRange().location == 3)
+        reset()
+        queuePi()
+        type("  :so")
+        agent.queue(Target(recipient)!.offset(-3),recipient,":so\t","sob","😭",":so")
+        text.insertText("\t",replacementRange:text.selectedRange())
+        agent.clear()
+        agent.finishEdit()
+        precondition(text.string == "π  😭")
+        precondition(key(51,"\u{7f}") && text.string == "π  :so")
+        reset()
+        queuePi()
+        let selection = NSRange(location:1,length:2)
+        text.setSelectedRange(selection)
+        agent.finishEdit()
+        precondition(text.string == ":pi:" && text.selectedRange() == selection)
+        reset()
+        queuePi()
+        text.string = ":no:"
+        text.setSelectedRange(NSRange(location:4,length:0))
+        agent.finishEdit()
+        precondition(text.string == ":no:")
+        reset()
         type(":sob: :sku\t :pi:")
         precondition(text.string == "😭 💀 π")
         precondition(key(51,"\u{7f}") && text.string == "😭 💀 :pi:")
@@ -49,7 +97,16 @@ func runFieldTests() {
         win.contentView = other
         win.makeFirstResponder(other)
         precondition(!key(48,"\t") && other.string.isEmpty)
-        print("Passed AppKit replacement, undo, navigation, escape, cursor and focus checks")
+        win.contentView = text
+        win.makeFirstResponder(text)
+        reset()
+        queuePi()
+        win.contentView = other
+        win.makeFirstResponder(other)
+        other.insertText(":pi:",replacementRange:other.selectedRange())
+        agent.finishEdit()
+        precondition(other.string == ":pi:" && text.string == ":pi:")
+        print("Passed AppKit replacement, delayed edits, undo, navigation, escape, cursor and focus checks")
         app.terminate(nil)
     }
     app.run()
