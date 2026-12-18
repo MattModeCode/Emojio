@@ -32,6 +32,8 @@ The picker uses Liquid Glass on macOS 26 and later. It follows your accent colou
 
 ## Make it yours
 
+Emojio learns from your last 32 choices on this Mac. If you often use `:pensive:`, typing `:pen` can highlight pensive first. Press Tab to accept it, or type the closing colon in `:pen:` to insert the pen. **Forget recent choices** resets both the suggestions and the recent list.
+
 Use the menu bar to pause Emojio, disable it in the active app, forget recent choices or change **Open at login**. To add a shortcut, choose **Edit shortcuts**, save a JSON object like `{"circle_ratio":"π","approx_equal":"≈"}`, then choose **Reload shortcuts**. Use lowercase ASCII letters, numbers, underscores, plus or minus signs and a single character per value. Custom names take precedence.
 
 ## Where it works

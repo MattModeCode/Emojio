@@ -143,6 +143,8 @@ final class Agent:NSObject, NSApplicationDelegate, NSMenuDelegate {
         In a text field, type :sob: to insert a crying face. Try :pi: for π.
 
         For suggestions, type :sku and use the arrow keys to choose. Press Tab to insert or Esc to keep your text.
+
+        Emojio learns from your choices. If you often pick :pensive:, typing :pen can highlight it first. Type :pen: to get the pen every time.
         """
         if tap == nil {
             alert.informativeText += "\n\nAllow Accessibility access to enable shortcuts."
