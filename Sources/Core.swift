@@ -38,7 +38,7 @@ final class Catalog {
     init(path: String, custom: [String:String] = [:], defaults: UserDefaults? = nil) {
         self.custom = custom
         self.defaults = defaults
-        recent = defaults?.stringArray(forKey: "recent") ?? []
+        recent = Array((defaults?.stringArray(forKey: "recent") ?? []).prefix(32))
         let data = [UInt8](try! Data(contentsOf: URL(fileURLWithPath: path)))
         bytes = data
         var rows = [Int]()
@@ -51,7 +51,7 @@ final class Catalog {
         offsets = rows
     }
     func learn(_ name: String) {
-        recent.removeAll { $0 == name }
+        // Repeated choices count until they age out of the same local history.
         recent = [name] + recent.prefix(31)
         defaults?.set(recent, forKey: "recent")
     }
@@ -90,7 +90,29 @@ final class Catalog {
             found.append(Hit(name: name, glyph: value))
         }
         add(prefix)
-        for name in recent where name.hasPrefix(prefix) { add(name) }
+        if prefix.isEmpty {
+            for name in recent where found.count < 5 { add(name) }
+        } else {
+            let exactGlyph = found.first?.glyph
+            var counts = [String:Int]()
+            var choices = [Hit]()
+            for name in recent where name.hasPrefix(prefix) {
+                guard let glyph = exact(name) else { continue }
+                counts[glyph, default: 0] += 1
+                if counts[glyph] == 1 && glyph != exactGlyph {
+                    choices.append(Hit(name: name, glyph: glyph))
+                }
+            }
+            // Stable sorting breaks frequency ties by most recent selection.
+            choices.sort { counts[$0.glyph, default: 0] > counts[$1.glyph, default: 0] }
+            found.append(contentsOf: choices.prefix(5 - found.count))
+            // Promote only a repeated favourite. Keep the literal match one arrow away.
+            if let exactGlyph, custom[prefix] == nil, let favourite = choices.first,
+               counts[favourite.glyph, default: 0] > max(1, counts[exactGlyph, default: 0]) {
+                found.swapAt(0, 1)
+            }
+        }
+        if found.count == 5 { return found }
         for name in custom.keys.sorted() where name.hasPrefix(prefix) { add(name) }
         let lo = start(key), hi = start(key + [127])
         // Select the earliest source rows without sorting broad ranges like "c".
