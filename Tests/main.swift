@@ -92,6 +92,41 @@ check(catalog.exact("not_a_real_shortcode_928462") == nil, "unknown alias")
 catalog.learn("skull")
 check(catalog.search("").first?.name == "skull", "prediction after learning")
 
+func testPredictions() {
+    let suite = "EmojioTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set(["penguin", "skull"], forKey: "recent")
+    let picker = Catalog(path: path, defaults: defaults)
+    check(picker.search("").first?.name == "penguin", "preserve existing recents")
+    check(picker.search("pen").first?.name == "pen", "exact match by default")
+    picker.learn("pensive")
+    check(picker.search("pen").first?.name == "pen", "one choice should not override an exact match")
+    picker.learn("pensive")
+    let hits = picker.search("pen")
+    check(hits.first?.name == "pensive", "repeated choice should lead")
+    check(hits.dropFirst().first?.name == "pen" && picker.exact("pen") == "🖊️", "retain exact pen in second place")
+    check(hits.count <= 5 && Set(hits.map(\.glyph)).count == hits.count, "distinct predictions")
+    check(picker.search("penc").first?.name == "pencil", "respect narrowing prefixes")
+    picker.learn("pencil")
+    check(picker.search("").first?.name == "pencil", "bare colon uses recency")
+    let restored = Catalog(path: path, defaults: defaults)
+    check(restored.search("pen").first?.name == "pensive", "frequency survives reload and a newer choice")
+    let overridden = Catalog(path: path, custom: ["pen": "π"], defaults: defaults)
+    check(overridden.search("pen").first?.glyph == "π", "respect exact custom shortcuts")
+    restored.learn("pen")
+    restored.learn("pen")
+    check(restored.search("pen").first?.name == "pen", "exact match wins a frequency tie")
+    restored.learn("pensive_face")
+    check(restored.search("pen").first?.glyph == "😔", "matching aliases count towards the same emoji")
+    for _ in 0..<4 { restored.learn("penguin") }
+    check(restored.search("pen").first?.name == "penguin", "adapt to a new favourite")
+    for _ in 0..<32 { restored.learn("sob") }
+    check(restored.search("pen").first?.name == "pen", "expire choices outside the last 32")
+    check(defaults.stringArray(forKey: "recent")?.count == 32, "bound persisted history")
+}
+testPredictions()
+
 func validateCatalogue() throws -> [String] {
     // Split bytes so combining marks cannot merge with a delimiter.
     let bytes = try Data(contentsOf: URL(fileURLWithPath: path))

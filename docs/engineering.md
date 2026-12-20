@@ -2,7 +2,9 @@
 
 A Swift menu bar agent uses an annotated session event tap so it can identify the destination of directed input. AppKit resolves characters through the active keyboard layout, including Shift-semicolon on a US keyboard. The opening colon checks the focused field and uses the preceding key and available cursor information to detect a word boundary. A short-lived composer accepts ASCII aliases of up to 128 characters. It cancels after 12 seconds of inactivity, a click, an app switch or a mismatch between the token and the text near the cursor.
 
-A sorted index of byte offsets searches the bundled UTF-8 catalogue by prefix. Exact matches take priority. For unmatched queries of 3 to 32 characters, the search also tries single-letter corrections and adjacent transpositions. A non-activating AppKit panel shows up to five distinct results. The panel keeps a single NSGlassEffectView on macOS 26 and later, with a native popover material for older systems and Reduce Transparency. The screenshots and animation use AppKit view captures with fixed queries. They show layout and selection without the live desktop refraction.
+A sorted index of byte offsets searches the bundled UTF-8 catalogue by prefix. A bare colon shows recent choices first. Once you type a prefix, a match chosen at least twice in the last 32 selections can outrank a built-in exact match if you chose it more often. The displaced exact match stays second. Exact custom shortcuts always lead. Tab accepts the highlighted suggestion and a closing colon always uses exact lookup.
+
+For unmatched queries of 3 to 32 characters, the search also tries single-letter corrections and adjacent transpositions. A non-activating AppKit panel shows up to five distinct results. The panel keeps a single NSGlassEffectView on macOS 26 and later, with a native popover material for older systems and Reduce Transparency. The screenshots and animation use AppKit view captures with fixed queries. They show layout and selection without the live desktop refraction.
 
 ## Keyboard composition
 
@@ -12,7 +14,7 @@ Backspace restores a shortcut only when the field, cursor, exact inserted text a
 
 ## Privacy
 
-Accessibility access is powerful. The event tap receives keyboard events system-wide. Emojio checks secure input and excludes secure text fields. It keeps the active shortcut and undo context in memory. It stores up to 32 accepted alias names, excluded bundle identifiers and setup state in local defaults. Use **Forget recent choices** to clear the names. Custom shortcuts live in `~/Library/Application Support/Emojio/aliases.json`.
+Accessibility access is powerful. The event tap receives keyboard events system-wide. Emojio checks secure input and excludes secure text fields. It keeps the active shortcut and undo context in memory. It stores the last 32 accepted alias names, including repeats, excluded bundle identifiers and setup state in local defaults. Use **Forget recent choices** to clear the names and reset predictions. Custom shortcuts live in `~/Library/Application Support/Emojio/aliases.json`.
 
 The app has no network client, analytics, typing log or clipboard operations. The separate Python catalogue generator downloads hash-pinned Unicode 18.0 and CLDR 49 inputs. Its coverage check compares all output characters against all named letters, marks, numbers, punctuation, symbols, space separators and the fully qualified emoji and component sets.
 
