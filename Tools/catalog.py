@@ -35,7 +35,7 @@ blush 😊 wink 😉 heart_eyes 😍 kissing_heart 😘 sunglasses 😎 thinking
 flushed 😳 pleading_face 🥺 melting_face 🫠 upside_down 🙃 scream 😱
 rage 😡 unamused 😒 weary 😩 tired_face 😫 pensive 😔 smirk 😏 yum 😋
 stuck_out_tongue 😛 stuck_out_tongue_winking_eye 😜 neutral_face 😐
-slight_smile 🙂 relaxed ☺️ innocent 😇 sleepy 😪 sleeping 😴 cold_sweat 😰
+slight_smile 🙂 relaxed ☺️ innocent 😇 smiling_imp 😈 sleepy 😪 sleeping 😴 cold_sweat 😰
 sweat 😓 confused 😕 disappointed 😞 broken_heart 💔 two_hearts 💕
 red_heart ❤️ pink_heart 🩷 orange_heart 🧡 yellow_heart 💛 green_heart 💚
 blue_heart 💙 purple_heart 💜 black_heart 🖤 white_heart 🤍 heartpulse 💗

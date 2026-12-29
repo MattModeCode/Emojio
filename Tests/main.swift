@@ -81,6 +81,7 @@ let path = "Data/catalog.tsv"
 let custom = "👩🏾‍💻"
 let catalog = Catalog(path: path, custom: ["my_dev": custom])
 for (name, glyph) in ["sob":"😭", "skull":"💀", "lambda":"λ", "pi":"π", "degrees":"°",
+                      "smiling_imp":"😈", "imp":"👿",
                       "sqrt":"√", "infinity":"∞", "arrow_right":"→", "heart":"❤️", "my_dev":custom] {
     check(catalog.exact(name) == glyph, "incorrect :\(name):")
     check(catalog.search(name).first?.glyph == glyph, "exact match should lead for :\(name):")
