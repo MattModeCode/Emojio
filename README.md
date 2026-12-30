@@ -1,27 +1,47 @@
-<p align="center"><img src="docs/icon.png" width="92" alt=""></p>
-<h1 align="center">Emojio</h1>
-<p align="center">Type <code>:sku</code>, press Tab and get a skull. Type <code>:pi:</code> and get π.</p>
-<p align="center"><a href="https://github.com/MattModeCode/Emojio/releases/latest">Download for Apple silicon</a> · macOS 13+ · MIT</p>
+<div align="center">
+  <img src="docs/icon.png" width="96" alt="">
+  <h1>Emojio</h1>
+  <p>Type emoji and Unicode symbols by name in macOS text fields.</p>
+  <p>
+    <a href="https://github.com/MattModeCode/Emojio/actions/workflows/build.yml"><img alt="Build and test status" src="https://github.com/MattModeCode/Emojio/actions/workflows/build.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/MattModeCode/Emojio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MattModeCode/Emojio"></a>
+    <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  </p>
+  <p>
+    <a href="https://github.com/MattModeCode/Emojio/releases/latest">Download for Apple silicon</a> ·
+    <a href="#keyboard-shortcuts">Keyboard shortcuts</a> ·
+    <a href="#compatibility">Compatibility</a> ·
+    <a href="#build-from-source">Build from source</a>
+  </p>
+</div>
+
 <p align="center"><img src="docs/picker.gif" width="380" alt="The suggestion panel narrows results for skull and moves the selection through hearts and arrows."></p>
 
-Emojio runs in the menu bar and suggests emoji and Unicode symbols in compatible Mac text fields. It works offline. The picker appears beside the caret and leaves your keyboard focus in the document.
+Type `:lam` and press <kbd>Tab</kbd> to insert the highlighted symbol. If you know the exact name, type `:lambda:` to insert λ directly. The picker stays beside the caret so you can keep typing in your document.
 
-The picker uses Liquid Glass on macOS 26 and later. It follows your accent colour and light or dark appearance. On earlier systems or with Reduce Transparency enabled, Emojio uses the system popover material.
+Emojio runs offline in the menu bar and requires macOS 13 or later.
 
-## Get started
+## Installation
 
-1. Download the release, unzip it and move **Emojio** into Applications. The public build is ad hoc signed and unnotarized. If macOS blocks it, you can [build from source](#build-from-source).
-2. Open Emojio. Enable it under **System Settings → Privacy & Security → Accessibility**. A smiling face in the menu bar means Emojio is ready. Choose **How to use Emojio** there for a quick guide.
-3. At the start of a line or after a space, try `:sob:`, `:lambda:`, `:degrees:` or `:infinity:`. Type the keys individually. Pasting a shortcut leaves it literal.
+1. [Download Emojio.zip](https://github.com/MattModeCode/Emojio/releases/latest/download/Emojio.zip), unzip it and move **Emojio** to Applications.
+2. Open the app and grant access in **System Settings → Privacy & Security → Accessibility**.
+3. Look for the smiling face in the menu bar. In TextEdit, type `:pi:` at the start of a line or after a space. You should see π. Pasted shortcuts stay literal.
+
+The public build uses an ad hoc signature and has no Apple notarization. If macOS blocks it, [build from source](#build-from-source).
+
+## Keyboard shortcuts
 
 | Key | Action |
 | --- | --- |
 | `:` | Start a search. Recent choices appear first. |
 | ↑ or ↓ | Select a result. |
-| Tab | Insert the highlighted result, including a suggested spelling correction. |
+| <kbd>Tab</kbd> | Insert the highlighted result, including a suggested spelling correction. |
 | Closing `:` | Insert an exact match. Unknown names stay as typed. |
-| Esc | Close the picker and keep what you typed. |
+| <kbd>Esc</kbd> | Close the picker and keep what you typed. |
 | Backspace immediately after insertion | Restore the shortcut in compatible fields with readable and writable ranges. Other fields use normal deletion. |
+
+<details>
+<summary>Picker examples and appearance</summary>
 
 <table>
 <tr><td><img src="docs/sku.png" alt="Skull suggestions" width="326"><br><code>:sku</code> finds skull and skunk.</td>
@@ -30,13 +50,28 @@ The picker uses Liquid Glass on macOS 26 and later. It follows your accent colou
 <td><img src="docs/arrow.png" alt="Arrow suggestions" width="326"><br><code>:arrow</code> lists directions.</td></tr>
 </table>
 
-## Make it yours
+The picker uses Liquid Glass on macOS 26 and later. It follows your accent colour and light or dark appearance. On earlier systems or with Reduce Transparency enabled, Emojio uses the system popover material.
+
+</details>
+
+## Custom shortcuts
+
+Choose **Edit shortcuts** from the menu bar. Save a JSON object, then choose **Reload shortcuts**.
+
+```json
+{
+  "circle_ratio": "π",
+  "approx_equal": "≈"
+}
+```
+
+Each name maps to one character. Use lowercase ASCII letters, digits, underscores, plus signs or minus signs. Custom names take precedence over built-in names.
 
 Emojio learns from your last 32 choices on this Mac. If you often use `:pensive:`, typing `:pen` can highlight pensive first. Press Tab to accept it, or type the closing colon in `:pen:` to insert the pen. **Forget recent choices** resets both the suggestions and the recent list.
 
-Use the menu bar to pause Emojio, disable it in the active app, forget recent choices or change **Open at login**. To add a shortcut, choose **Edit shortcuts**, save a JSON object like `{"circle_ratio":"π","approx_equal":"≈"}`, then choose **Reload shortcuts**. Use lowercase ASCII letters, numbers, underscores, plus or minus signs and a single character per value. Custom names take precedence.
+Choose **How to use Emojio** in the menu bar for a quick guide. You can also pause Emojio, disable it for the active app or change **Open at login**.
 
-## Where it works
+## Compatibility
 
 Emojio uses one system-wide keyboard handler. It holds the shortcut in the picker until you choose a result. The focused control must identify itself as a text field through macOS Accessibility and accept Unicode keyboard input. In VS Code, dismiss IntelliSense with Escape if it has focus.
 
